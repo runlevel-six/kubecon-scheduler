@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-// Runs against the production build served by the real server in token mode:
-//   npm run build && AUTH=token DATA_DIR=/tmp/ks SEED_SCHEDULE=dist/app/schedule.json SCRAPE=off PORT=8081 npm start
+// Runs against the production build served by the real server in token mode,
+// with the 2026 fixture and its event file:
+//   EVENT_CONFIG=events/kccncna2026.json node scraper/src/cli.ts app/public/schedule.json --fixture scraper/fixtures/sessionize-all-2026-11-10.json.gz
+//   npm run build && EVENT_CONFIG=events/kccncna2026.json AUTH=token DATA_DIR=/tmp/ks SEED_SCHEDULE=dist/app/schedule.json SCRAPE=off PORT=8081 npm start
 //   INVITE_TOKEN=$(DATA_DIR=/tmp/ks node server/src/admin.ts invite tester | sed -n 's/^Token for tester: //p')
 //   TOKEN_URL=http://localhost:8081 INVITE_TOKEN=$INVITE_TOKEN npx playwright test e2e/token.spec.ts
 const URL_ = process.env.TOKEN_URL;

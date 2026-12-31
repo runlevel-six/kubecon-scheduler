@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-// Runs against the production build served by the real server (service worker enabled):
-//   npm run build && AUTH=header DEV_USER=dev SEED_SCHEDULE=dist/app/schedule.json SCRAPE=off npm start
+// Runs against the production build served by the real server (service worker enabled),
+// with the 2026 fixture and its event file:
+//   EVENT_CONFIG=events/kccncna2026.json node scraper/src/cli.ts app/public/schedule.json --fixture scraper/fixtures/sessionize-all-2026-11-10.json.gz
+//   npm run build && EVENT_CONFIG=events/kccncna2026.json AUTH=header DEV_USER=dev SEED_SCHEDULE=dist/app/schedule.json SCRAPE=off npm start
 //   PROD_URL=http://localhost:8080 npx playwright test e2e/offline.spec.ts
 const PROD = process.env.PROD_URL;
 test.skip(!PROD, "set PROD_URL to run against the production server");

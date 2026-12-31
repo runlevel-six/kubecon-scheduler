@@ -5,7 +5,7 @@ import type { EventConfig } from "../../shared/types.ts";
 import { fetchSchedule } from "./fetch.ts";
 import { parseSessionize, sourceHash } from "./parse.ts";
 
-const cfgPath = process.env.EVENT_CONFIG ?? new URL("../../events/kccncna2026.json", import.meta.url);
+const cfgPath = process.env.EVENT_CONFIG ?? new URL("../../events/kccnceu2027.json", import.meta.url);
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as EventConfig;
 const args = process.argv.slice(2);
 const fi = args.indexOf("--fixture");

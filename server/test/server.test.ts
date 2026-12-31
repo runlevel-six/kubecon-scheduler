@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { StarRecord } from "../../shared/types.ts";
 import { cfg } from "../../scraper/test/load.ts";
 import { createHandler, safeReturn } from "../src/app.ts";
@@ -116,6 +116,55 @@ describe("schedule refresh", () => {
     expect(nextInterval(cfg, Date.parse("2026-11-11T12:00:00-07:00"))).toBe(30 * 60_000);
     expect(nextInterval(cfg, Date.parse("2026-11-07T12:00:00-07:00"))).toBe(30 * 60_000); // day before
     expect(nextInterval(cfg, Date.parse("2026-12-01T12:00:00-07:00"))).toBe(24 * 60 * 60_000);
+  });
+
+  it("retries after 5 min while it has no schedule, then keeps the usual intervals", async () => {
+    const d = await mkdtemp(join(tmpdir(), "kubecon-scheduler-retry-"));
+    // Fake only the clock and timers the keeper uses, so its file writes still run.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: Date.parse("2026-12-01T12:00:00-07:00") });
+    let up = false;
+    let calls = 0;
+    const k = new ScheduleKeeper(cfg, d, null, (async () => {
+      calls++;
+      return up ? new Response(fixtureRaw) : new Response("down", { status: 500 });
+    }) as typeof fetch, () => {});
+    // A tick has finished once it has set the next timer.
+    const settled = async (n: number) => {
+      for (let i = 0; i < 1000 && (calls < n || vi.getTimerCount() === 0); i++) await new Promise((r) => setImmediate(r));
+      expect(calls).toBe(n);
+      expect(vi.getTimerCount()).toBe(1);
+    };
+    try {
+      await k.load();
+      k.start();
+      await settled(1);
+      vi.advanceTimersByTime(5 * 60_000 - 1);
+      expect(calls).toBe(1);
+      up = true;
+      vi.advanceTimersByTime(1);
+      await settled(2);
+      expect(k.current?.file.sessions).toHaveLength(601);
+      // Loaded, outside event days: daily again, also when the scrape then fails.
+      up = false;
+      vi.advanceTimersByTime(24 * 60 * 60_000 - 1);
+      expect(calls).toBe(2);
+      vi.advanceTimersByTime(1);
+      await settled(3);
+      vi.advanceTimersByTime(24 * 60 * 60_000 - 1);
+      expect(calls).toBe(3);
+      // And every 30 min on an event day.
+      vi.setSystemTime(Date.parse("2026-11-11T12:00:00-07:00"));
+      vi.advanceTimersByTime(1);
+      await settled(4);
+      vi.advanceTimersByTime(30 * 60_000 - 1);
+      expect(calls).toBe(4);
+      vi.advanceTimersByTime(1);
+      await settled(5);
+    } finally {
+      k.stop();
+      vi.useRealTimers();
+      await rm(d, { recursive: true, force: true });
+    }
   });
 });
 

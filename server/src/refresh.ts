@@ -22,6 +22,7 @@ export interface RefreshStatus {
 }
 
 const THIRTY_MIN = 30 * 60_000;
+const FIVE_MIN = 5 * 60_000;
 const DAY = 24 * 60 * 60_000;
 
 /** Scrape every 30 min on event days (and the day before), daily otherwise. */
@@ -70,7 +71,7 @@ export class ScheduleKeeper {
     return join(this.dir, "schedule.last-good.json");
   }
 
-  /** Load the live file, else the last good copy, else the seed baked into the image. Only this event's. */
+  /** Load the live file, else the last good copy, else the seed (SEED_SCHEDULE). Only this event's. */
   async load(): Promise<void> {
     for (const p of [this.livePath, this.lastGoodPath, this.seedPath]) {
       if (!p) continue;
@@ -119,10 +120,11 @@ export class ScheduleKeeper {
     return { ...this.status };
   }
 
+  /** Scrape now and on a timer: every 5 min until there is a schedule to serve, then `nextInterval`. */
   start(): void {
     const tick = async () => {
       await this.refresh();
-      this.timer = setTimeout(tick, nextInterval(this.cfg));
+      this.timer = setTimeout(tick, this.current ? nextInterval(this.cfg) : FIVE_MIN);
       this.timer.unref?.();
     };
     void tick();

@@ -4,8 +4,7 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build \
- && node scraper/src/cli.ts dist/seed-schedule.json --fixture scraper/fixtures/sessionize-all-2026-11-10.json.gz
+RUN npm run build
 
 # The server has no npm runtime dependencies: Node runs the TypeScript sources directly.
 FROM node:24-alpine
@@ -13,8 +12,7 @@ ENV NODE_ENV=production \
     PORT=8080 \
     DATA_DIR=/data \
     STATIC_DIR=/app/dist/app \
-    SEED_SCHEDULE=/app/dist/seed-schedule.json \
-    EVENT_CONFIG=/app/events/kccncna2026.json
+    EVENT_CONFIG=/app/events/kccnceu2027.json
 WORKDIR /app
 COPY --from=build /src/package.json ./
 COPY --from=build /src/shared ./shared

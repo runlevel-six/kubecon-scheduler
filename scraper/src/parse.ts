@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { EventConfig, FacetDef, ScheduleFile, Session, Speaker } from "../../shared/types.ts";
+import type { EventConfig, FacetDef, FacetValue, ScheduleFile, Session, Speaker } from "../../shared/types.ts";
 import { slug } from "../../shared/slug.ts";
 import { dayLabel, eventDate, localToIso } from "../../shared/time.ts";
 import { assignIds } from "./ids.ts";
@@ -44,6 +44,7 @@ const LINK_QUESTIONS: [string, string][] = [
   ["Project Demo", "Demo"],
   ["Website", "Website"],
   ["Location Map", "Map"],
+  ["Documentation", "Docs"],
 ];
 
 export function sourceHash(raw: string | Buffer): string {
@@ -64,25 +65,34 @@ export function parseSessionize(data: SzAll, cfg: EventConfig, opts: { hash: str
   const facets: FacetDef[] = [];
   for (const g of cfg.facetGroups) {
     const cat = data.categories.find((c) => c.title === g.title);
-    if (!cat) continue;
+    if (!cat) {
+      console.warn(`schedule: facet group "${g.title}" is not in the feed for ${cfg.id}; skipping it`);
+      continue;
+    }
     const items = [...cat.items].sort((a, b) => a.sort - b.sort);
-    facets.push({
-      key: g.key,
-      label: g.label ?? g.title,
-      values: items.map((it) => ({
+    // Items whose names share a slug ("metal3-io", "Metal3.io") become one value, named after the first.
+    const values = new Map<string, FacetValue>();
+    for (const it of items) {
+      const sl = slug(it.name);
+      itemToFacet.set(it.id, { key: g.key, slug: sl });
+      if (values.has(sl)) continue;
+      values.set(sl, {
         name: collapse(it.name),
-        slug: slug(it.name),
+        slug: sl,
         ...(g.colors && cfg.colors[it.name] ? { color: cfg.colors[it.name] } : {}),
-      })),
-    });
-    for (const it of items) itemToFacet.set(it.id, { key: g.key, slug: slug(it.name) });
+      });
+    }
+    facets.push({ key: g.key, label: g.label ?? g.title, values: [...values.values()] });
   }
 
   const rooms = new Map(data.rooms.map((r) => [r.id, r]));
   const speakers = new Map(data.speakers.map((s) => [s.id, s]));
 
   const toSpeaker = (sp: SzSpeaker): Speaker => {
-    const company = answer(sp.questionAnswers, "Company Override") ?? answer(sp.questionAnswers, "Company");
+    const company =
+      answer(sp.questionAnswers, "Speaker Company Override") ??
+      answer(sp.questionAnswers, "Company Override") ??
+      answer(sp.questionAnswers, "Company");
     const title = answer(sp.questionAnswers, "Speaker Title");
     return { name: collapse(sp.fullName), ...(title ? { title } : {}), ...(company ? { company } : {}) };
   };
@@ -149,7 +159,7 @@ export function parseSessionize(data: SzAll, cfg: EventConfig, opts: { hash: str
   for (const s of sessions) venues.set(s.location.venue, (venues.get(s.location.venue) ?? 0) + 1);
   facets.push({
     key: "venue",
-    label: "Venue",
+    label: cfg.venueLabel ?? "Venue",
     values: [...venues.entries()].sort((a, b) => b[1] - a[1]).map(([v]) => ({ name: v, slug: slug(v) })),
   });
   const roomPaths = new Map<string, string[]>();

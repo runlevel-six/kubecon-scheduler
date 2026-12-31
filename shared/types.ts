@@ -7,6 +7,8 @@ export interface EventConfig {
   sourceUrl: string; // human-facing schedule page
   sessionizeApiCode: string; // https://sessionize.com/api/v2/{code}/view/All
   dates: string[]; // YYYY-MM-DD, event-local
+  /** Label of the derived "venue" facet (first part of the room name). Default "Venue". */
+  venueLabel?: string;
   /** Category groups (Sessionize category titles) to expose as facets, in display order. */
   facetGroups: { title: string; key: string; label?: string; colors?: boolean }[];
   /** Chip colours by category item name (from the LF page's primaryColorOverrides). */

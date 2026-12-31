@@ -1,0 +1,253 @@
+{
+  "sessions": [
+    {
+      "id": "2700001",
+      "title": "Agents on Kubernetes",
+      "description": "About Agents on Kubernetes.",
+      "startsAt": "2027-03-16T11:00:00",
+      "endsAt": "2027-03-16T11:30:00",
+      "speakers": [
+        "sp-1",
+        "sp-2"
+      ],
+      "categoryItems": [
+        10,
+        20,
+        40,
+        50
+      ],
+      "questionAnswers": [
+        {
+          "questionId": 5,
+          "answerValue": "https://example.com/docs"
+        }
+      ],
+      "roomId": 1,
+      "liveUrl": null,
+      "recordingUrl": null,
+      "status": "Accepted"
+    },
+    {
+      "id": "2700002",
+      "title": "Bare Metal with the Old Tag",
+      "description": "About Bare Metal with the Old Tag.",
+      "startsAt": "2027-03-16T14:00:00",
+      "endsAt": "2027-03-16T14:30:00",
+      "speakers": [],
+      "categoryItems": [
+        11,
+        21,
+        30
+      ],
+      "questionAnswers": [],
+      "roomId": 2,
+      "liveUrl": null,
+      "recordingUrl": null,
+      "status": "Accepted"
+    },
+    {
+      "id": "2700003",
+      "title": "Bare Metal with the New Tag",
+      "description": "About Bare Metal with the New Tag.",
+      "startsAt": "2027-03-17T10:00:00",
+      "endsAt": "2027-03-17T10:30:00",
+      "speakers": [],
+      "categoryItems": [
+        11,
+        20,
+        31
+      ],
+      "questionAnswers": [],
+      "roomId": 3,
+      "liveUrl": null,
+      "recordingUrl": null,
+      "status": "Accepted"
+    },
+    {
+      "id": "2700004",
+      "title": "Cloakroom",
+      "description": "About Cloakroom.",
+      "startsAt": "2027-03-15T08:00:00",
+      "endsAt": "2027-03-15T18:00:00",
+      "speakers": [],
+      "categoryItems": [
+        12
+      ],
+      "questionAnswers": [],
+      "roomId": 4,
+      "liveUrl": null,
+      "recordingUrl": null,
+      "status": "Accepted"
+    }
+  ],
+  "speakers": [
+    {
+      "id": "sp-1",
+      "fullName": "Ada Example",
+      "questionAnswers": [
+        {
+          "questionId": 1,
+          "answerValue": "Old Company"
+        },
+        {
+          "questionId": 2,
+          "answerValue": "Engineer"
+        },
+        {
+          "questionId": 3,
+          "answerValue": "New Company"
+        }
+      ]
+    },
+    {
+      "id": "sp-2",
+      "fullName": "Ben Example",
+      "questionAnswers": [
+        {
+          "questionId": 1,
+          "answerValue": "Plain Company"
+        },
+        {
+          "questionId": 3,
+          "answerValue": null
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": 1,
+      "question": "Company"
+    },
+    {
+      "id": 2,
+      "question": "Speaker Title"
+    },
+    {
+      "id": 3,
+      "question": "Speaker Company Override"
+    },
+    {
+      "id": 4,
+      "question": "Presentation Slides"
+    },
+    {
+      "id": 5,
+      "question": "Documentation"
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "title": "All Sessions",
+      "sort": 1,
+      "type": "session",
+      "items": [
+        {
+          "id": 10,
+          "name": "Agentic AI",
+          "sort": 0
+        },
+        {
+          "id": 11,
+          "name": "Platform Engineering: Infrastructure + Delivery",
+          "sort": 1
+        },
+        {
+          "id": 12,
+          "name": "Registration",
+          "sort": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Audience Level",
+      "sort": 2,
+      "type": "session",
+      "items": [
+        {
+          "id": 20,
+          "name": "Any Level",
+          "sort": 0
+        },
+        {
+          "id": 21,
+          "name": "Advanced",
+          "sort": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "CNCF Project",
+      "sort": 3,
+      "type": "session",
+      "items": [
+        {
+          "id": 30,
+          "name": "metal3-io",
+          "sort": 0
+        },
+        {
+          "id": 31,
+          "name": "Metal3.io",
+          "sort": 1
+        },
+        {
+          "id": 32,
+          "name": "Kubernetes",
+          "sort": 2
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Subtopic",
+      "sort": 4,
+      "type": "session",
+      "items": [
+        {
+          "id": 40,
+          "name": "Cloud Native University",
+          "sort": 0
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "End User Programming",
+      "sort": 5,
+      "type": "session",
+      "items": [
+        {
+          "id": 50,
+          "name": "End User Talk",
+          "sort": 0
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": 1,
+      "name": "Level 0 | Hall 8.0 |  A1",
+      "sort": 0
+    },
+    {
+      "id": 2,
+      "name": "Hall 8.1 | Built-out Room G",
+      "sort": 1
+    },
+    {
+      "id": 3,
+      "name": "Upper Floor | CC8 | 8.31",
+      "sort": 2
+    },
+    {
+      "id": 4,
+      "name": "North Access 0 | G4 | Cloakroom",
+      "sort": 3
+    }
+  ]
+}

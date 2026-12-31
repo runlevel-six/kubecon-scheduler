@@ -104,16 +104,15 @@ function applySchedule(schedule: ScheduleFile) {
   const items = indexSchedule(schedule);
   const byId = new Map(schedule.sessions.map((s) => [s.id, s]));
   const ixById = new Map(items.map((i) => [i.s.id, i]));
-  let stars = state.stars;
-  if (!state.schedule || state.schedule.event.id !== schedule.event.id) {
-    stars = loadStars(schedule.event.id);
-  }
+  const first = !state.schedule;
+  const eventChanged = state.schedule?.event.id !== schedule.event.id;
+  // Stars and sync metadata are stored per event; the previous event's stay under its own id.
+  const stars = eventChanged ? loadStars(schedule.event.id) : state.stars;
   const det = detectChanges(stars, byId);
   if (det.changed) saveStars(schedule.event.id, det.stars);
   const now = nowMs();
   const defaultShowPast = computeDefaultShowPast(schedule, now);
   const route = parseRoute(location.search, schedule.facets, defaultShowPast);
-  const first = !state.schedule;
   set({
     schedule,
     items,
@@ -124,9 +123,11 @@ function applySchedule(schedule: ScheduleFile) {
     defaultShowPast,
     nowMs: now,
     loadError: null,
-    sync: first
-      ? { ...state.sync, meta: loadSyncMeta(schedule.event.id), token: loadDeviceToken() }
-      : state.sync,
+    sync: {
+      ...state.sync,
+      ...(eventChanged ? { meta: loadSyncMeta(schedule.event.id) } : {}),
+      ...(first ? { token: loadDeviceToken() } : {}),
+    },
   });
 }
 
@@ -307,6 +308,8 @@ export async function syncNow(opts: { quiet?: boolean } = {}): Promise<void> {
   const sent = state.stars;
   const res = await syncStars(eventId, Object.values(sent), state.sync.token);
   syncing = false;
+  // The schedule moved to another event while we waited: this answer isn't about the current stars.
+  if (state.schedule.event.id !== eventId) return syncNow(opts);
   if (!res.ok) {
     set({ sync: { ...state.sync, state: res.reason, message: res.message } });
     return;

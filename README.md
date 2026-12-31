@@ -1,14 +1,14 @@
 # KubeCon Scheduler
 
-An offline-capable PWA for the KubeCon + CloudNativeCon North America 2026 schedule. It filters on every facet at once, keeps your place when you open a session, and keeps a starred agenda that syncs across your own devices. See [DESIGN.md](DESIGN.md) for the design and [docs/data-source.md](docs/data-source.md) for where the data comes from.
+An offline-capable PWA for the KubeCon + CloudNativeCon Europe 2027 (Barcelona) schedule. It filters on every facet at once, keeps your place when you open a session, and keeps a starred agenda that syncs across your own devices. See [DESIGN.md](DESIGN.md) for the design and [docs/data-source.md](docs/data-source.md) for where the data comes from.
 
 ## Run it
 
 ```sh
 npm install
 npm run scrape                     # live: Sessionize API -> app/public/schedule.json
-# or, offline, from the committed fixture:
-node scraper/src/cli.ts app/public/schedule.json --fixture scraper/fixtures/sessionize-all-2026-11-10.json.gz
+# or, offline, from the committed KubeCon NA 2026 fixture (needs that event's file):
+EVENT_CONFIG=events/kccncna2026.json node scraper/src/cli.ts app/public/schedule.json --fixture scraper/fixtures/sessionize-all-2026-11-10.json.gz
 npm run dev                        # http://localhost:5173 (no sync without the server)
 ```
 
@@ -19,15 +19,21 @@ npm run build
 AUTH=header DEV_USER=me SEED_SCHEDULE=dist/app/schedule.json npm start   # http://localhost:8080
 ```
 
-Add `?now=2026-11-11T10:05:00-07:00` to any URL to pin the clock for Now and Hide past.
+If you scraped the 2026 fixture, also set `EVENT_CONFIG=events/kccncna2026.json` on the server: it ignores a
+schedule from any event but its own.
+
+Add `?now=2027-03-16T10:05:00%2B01:00` to any URL to pin the clock for Now and Hide past (`%2B` is the `+` of
+the offset; a bare `+` in a URL means a space).
 
 ## Test
 
 ```sh
 npm run typecheck
 npm test                 # scraper, filters, stars, server (vitest)
-npm run test:e2e         # list/detail/scroll, filters in the URL, stars (Playwright, dev server)
-PROD_URL=http://localhost:8080 npx playwright test e2e/offline.spec.ts   # offline + sync, against the built app (AUTH=header)
+npm run test:e2e         # list/detail/scroll, filters in the URL, stars (Playwright, dev server, 2026 fixture)
+# offline + sync, against the built app. Start the server with EVENT_CONFIG=events/kccncna2026.json and the
+# 2026 fixture first: see the header of e2e/offline.spec.ts
+PROD_URL=http://localhost:8080 npx playwright test e2e/offline.spec.ts
 # token mode (invite links): see the header of e2e/token.spec.ts
 ```
 
@@ -38,12 +44,12 @@ PROD_URL=http://localhost:8080 npx playwright test e2e/offline.spec.ts   # offli
 | `PORT` | `8080` | |
 | `DATA_DIR` | `data` | `schedule.json`, `schedule.last-good.json`, `stars/<user>.json`, `tokens.json` |
 | `STATIC_DIR` | `dist/app` | The built PWA |
-| `EVENT_CONFIG` | `events/kccncna2026.json` | |
-| `SEED_SCHEDULE` | unset | Used when `DATA_DIR` has no schedule yet |
+| `EVENT_CONFIG` | `events/kccnceu2027.json` | The event to serve. `events/kccncna2026.json` is also included |
+| `SEED_SCHEDULE` | unset | A schedule file to use when `DATA_DIR` has none yet. Must be for the same event; the image doesn't include one |
 | `AUTH` | `token` | `token`: sync with invite tokens from `server/src/admin.ts`; `/api/*` is off. `header`: also trust `USER_HEADER` on `/api/*` (only behind forward-auth) |
 | `PUBLIC_URL` | unset | Lets `admin.ts invite` print a full invite link |
 | `USER_HEADER` | `Remote-User` | `AUTH=header` only. Set by Authelia forward-auth on `/api/*` |
-| `SCRAPE` | on | `off` disables the timer (every 30 min on event days, daily otherwise) |
+| `SCRAPE` | on | `off` disables the timer (every 30 min on event days, daily otherwise; every 5 min while there is no schedule) |
 | `DEV_USER` | unset | `AUTH=header`, local only: accept `/api` calls without the header |
 
 Endpoints: `GET /schedule.json` (public; ETag; gzip); `GET /app-config.json` (sync mode, for the app); `GET`/`PUT /api/stars?event=` (last-writer-wins merge by `updatedAt`); `GET /api/me`; `GET /api/login?return=`; `POST /api/device-token`; `POST /api/refresh`; `GET /api/status`; `GET`/`PUT /sync/stars` (bearer device token); `GET /healthz`.
@@ -76,8 +82,21 @@ up schedule changes. Everything works offline and stars are saved in each browse
 
 ## Another event
 
-The app is driven by an event file: `events/kccncna2026.json` (Sessionize API code, time zone, dates,
-filter groups and colors). For another LF event on Sessionize, copy it, change those fields, and point
-the server (`EVENT_CONFIG=events/your-event.json`) and the scraper (`EVENT_CONFIG=… npm run scrape`) at
-it. Stars are kept per event id. The seed schedule baked into the image is for KubeCon NA 2026; with
-another event the server scrapes on start.
+The app shows one event at a time, chosen by an event file. The default is `events/kccnceu2027.json`
+(KubeCon + CloudNativeCon Europe 2027); `events/kccncna2026.json` (North America 2026) can still be selected
+with `EVENT_CONFIG=events/kccncna2026.json`.
+
+For another LF event on Sessionize:
+
+1. Copy `events/kccnceu2027.json` and change the id, name, time zone, dates, schedule URL and Sessionize API
+   code. [docs/data-source.md](docs/data-source.md#finding-a-future-events-api-code-and-colours) shows where
+   to find the API code and the colours.
+2. Check `facetGroups` against the feed's `categories`: titles change between events and must match exactly.
+   The scraper logs a warning naming any group it can't find. `venueLabel` names the filter made from the
+   first part of the room name (default "Venue").
+3. Point the scraper (`EVENT_CONFIG=events/your-event.json npm run scrape`) and the server
+   (`EVENT_CONFIG=events/your-event.json`) at it. To make it the default, change the path in
+   `server/src/main.ts`, `scraper/src/cli.ts` and the `Dockerfile`.
+
+Stars are kept per event id, so the previous event's stars stay stored under its own id. The image has no
+seed schedule: the server scrapes on start, and retries every 5 minutes until it has a schedule.
