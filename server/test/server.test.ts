@@ -130,7 +130,8 @@ describe("schedule refresh", () => {
     }) as typeof fetch, () => {});
     // A tick has finished once it has set the next timer.
     const settled = async (n: number) => {
-      for (let i = 0; i < 1000 && (calls < n || vi.getTimerCount() === 0); i++) await new Promise((r) => setImmediate(r));
+      const deadline = performance.now() + 5000; // real time: file writes can be slow on a busy machine
+      while ((calls < n || vi.getTimerCount() === 0) && performance.now() < deadline) await new Promise((r) => setImmediate(r));
       expect(calls).toBe(n);
       expect(vi.getTimerCount()).toBe(1);
     };
@@ -165,7 +166,7 @@ describe("schedule refresh", () => {
       vi.useRealTimers();
       await rm(d, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
 
 describe("/api auth", () => {
